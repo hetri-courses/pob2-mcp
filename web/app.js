@@ -239,11 +239,13 @@ function ladder() {
     heading(
       "Regular SSF  /  Conquerors of Wraeclast",
       "Rank 1,000",
-      '<a href="https://pathofexile2.com/ladder/SSF%20Conquerors%20of%20Wraeclast" target="_blank" rel="noreferrer">Official ladder ↗</a>' +
+      '<a href="https://pathofexile2.com/ladder/SSF%2520Conquerors%2520of%2520Wraeclast" target="_blank" rel="noreferrer">Official ladder ↗</a>' +
         button("snapshot", "+ Snapshot", "gold"),
     ) +
-    `<div class="metrics">${metric("Your XP", fmt(s?.player), "Last snapshot") + metric("Cutoff", fmt(s?.cutoff), "Rank 1,000") + metric("Gap", s ? signed(s.cutoff - s.player) : "—", "Positive means behind") + metric("Next 4h gap", signed(p?.gap), "Continuous play estimate", "accent")}</div>
-  <section class="panel"><h2>Short-window estimate</h2><p>${p ? "Cutoff change of " + signed(p.growth) + " XP per elapsed hour. Your measured pace is " + rate(state.totals.rate) + " XP per played hour." : "Add two dated snapshots and at least one timed map with XP."} Assumes the last two cutoff observations and current pace hold for four hours, capped at level 100. Recheck after changing tiers or leveling.</p>
+    `<div class="metrics">${metric("Your XP", fmt(s?.player), "Last snapshot") + metric("Cutoff", fmt(s?.cutoff), "Rank 1,000") + metric("Gap", s?.player != null ? signed(s.cutoff - s.player) : "—", "Positive means behind") + metric("Next 4h gap", signed(p?.gap), "Continuous play estimate", "accent")}</div>
+  <section class="panel"><div class="row between"><h2>${esc(state.ladderMode)}</h2><small>${s ? "Last observation · " + new Date(s.at).toLocaleString() : "No observations yet"}</small></div>
+  <p>Open the official ladder and scroll to the bottom. Choose + Snapshot and paste the XP or the whole rank 1,000 row. Your XP is optional.</p>
+  </section><section class="panel"><h2>Short-window estimate</h2><p>${p ? "Cutoff change of " + signed(p.growth) + " XP per elapsed hour. Your measured pace is " + rate(state.totals.rate) + " XP per played hour." : state.ladder.length < 2 ? "Save two dated cutoffs to see how fast rank 1,000 is moving." : "Cutoff change of " + signed(((s.cutoff - state.ladder.at(-2).cutoff) * 3600000) / (s.at - state.ladder.at(-2).at)) + " XP per elapsed hour. A projection needs your XP at the latest snapshot and a timed map with XP."} Assumes the last two cutoff observations and current pace hold for four hours, capped at level 100. Recheck after changing tiers or leveling.</p>
   ${table(
     ["Local time", "Your XP", "Rank 1,000", "Gap", ""],
     state.ladder
@@ -251,7 +253,7 @@ function ladder() {
       .reverse()
       .map(
         (v) =>
-          `<tr><td>${new Date(v.at).toLocaleString()}</td><td>${fmt(v.player)}</td><td>${fmt(v.cutoff)}</td><td>${signed(v.cutoff - v.player)}</td><td>${button("dropSnap", "Remove", "link", v.at)}</td></tr>`,
+          `<tr><td>${new Date(v.at).toLocaleString()}</td><td>${fmt(v.player)}</td><td>${fmt(v.cutoff)}</td><td>${v.player == null ? "—" : signed(v.cutoff - v.player)}</td><td>${button("snapshot", "Edit", "link", v.at)} ${button("dropSnap", "Remove", "link", v.at)}</td></tr>`,
       ),
   )}</section>`;
 }
@@ -745,26 +747,35 @@ async function act(k, v) {
     filter = "All";
     return save("range", { from: k === "session" ? Date.now() : 0 });
   }
-  if (k === "snapshot")
+  if (k === "snapshot") {
+    const old = state.ladder.find((s) => s.at === +v);
     return form(
       "Ladder snapshot",
       field(
         "at",
         "Observed at (local time)",
-        dt(Date.now()),
+        dt(old?.at ?? Date.now()),
         "datetime-local",
-        "step=1 required",
+        old ? "step=1 required readonly" : "step=1 required",
       ) +
         field(
           "player",
-          "Your cumulative XP",
-          state.rows.findLast((r) => r.after != null)?.after ?? "",
+          "Your cumulative XP (optional)",
+          old
+            ? (old.player ?? "")
+            : (state.rows.findLast((r) => r.after != null)?.after ?? ""),
+          "text",
+        ) +
+        field(
+          "cutoff",
+          "Rank 1,000 XP or copied row",
+          old?.cutoff ?? "",
           "text",
           "required",
-        ) +
-        field("cutoff", "Rank 1,000 cumulative XP", "", "text", "required"),
-      (a) => save("ladder", { ...a, at: +new Date(a.at) }),
+        ),
+      (a) => save("ladder", { ...a, at: old?.at ?? +new Date(a.at) }),
     );
+  }
   if (k === "dropSnap") return save("ladder", { remove: +v });
   if (k === "import") return importBuild();
   if (k === "tab") {
@@ -895,7 +906,12 @@ async function refresh() {
         state?.changed !== next.changed;
       state = next;
       last = key;
-      if (first || page === "maps" || (review && page === "build"))
+      if (
+        first ||
+        page === "maps" ||
+        page === "ladder" ||
+        (review && page === "build")
+      )
         await render();
     }
   } catch (e) {

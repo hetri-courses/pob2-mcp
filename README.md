@@ -36,7 +36,9 @@ Open [127.0.0.1:4317](http://127.0.0.1:4317). Next time just run `npm run dashbo
 2. Note **Current Exp** before opening the map. After entry use **Record XP**. Enter ending XP when you're ready for the next map. Add a route, deaths and usable stones returned. The ending XP carries into the next consecutive map.
 3. The log times map load to next map load, including hideout time. For exact opening-to-ready timing or the last run, fill in the time fields. Breaks of an hour or more need manual timing. Area IDs and re-entries are inferred. Check unusual zones and death counts.
 4. **Net XP/hour** divides total XP change by total time across measured cycles. Losses count once. Match area level, tier and mods before comparing routes. The dashboard reads a rolling log window and shows up to 150 runs.
-5. **Ladder** takes two timestamped regular SSF snapshots plus measured XP/hour. The four-hour estimate assumes continuous play at that pace and stops at the XP cap. Refresh after leveling. Tied XP doesn't guarantee rank.
+5. **Ladder** accepts a copied rank 1,000 row or just the XP. Two dated regular SSF cutoffs show the trend. Include your XP in the latest snapshot and measure a map for a projection. The four-hour estimate assumes continuous play at that pace and stops at the XP cap. Refresh after leveling. Tied XP doesn't guarantee rank.
+
+By default the ladder is manual. If you operate or have access to an authorized publisher, set `WAYSTONE_LADDER_FEED` to its HTTPS JSON URL before starting the server. It checks on startup and every 15 minutes while running. The feed must return `realm` equal to `poe2`, `league` equal to `SSF Conquerors of Wraeclast`, numeric `rank` 1000, numeric `cutoff` XP and `at` in Unix milliseconds. The official ladder page is for manual viewing. [GGG requires a confidential client for ladder access](https://www.pathofexile.com/developer/docs/authorization).
 
 ### Bring your build
 

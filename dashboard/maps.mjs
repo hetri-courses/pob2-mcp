@@ -133,7 +133,13 @@ export function summary(rows) {
 }
 export function catchup(snaps, rate, hours) {
   const [a, b] = snaps.slice(-2);
-  if (!b || b.at <= a.at || !Number.isFinite(rate)) return null;
+  if (
+    !b ||
+    !Number.isFinite(b.player) ||
+    b.at <= a.at ||
+    !Number.isFinite(rate)
+  )
+    return null;
   const growth = ((b.cutoff - a.cutoff) * 3600000) / (b.at - a.at);
   const projected = Math.min(cap, Math.max(0, b.cutoff + growth * hours));
   return {

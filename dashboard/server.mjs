@@ -1,3 +1,4 @@
+import { cutoffXP, fetchCutoff, interval } from "./ladder.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -7,6 +8,8 @@ import { evaluate, catalog, tree, gems } from "./engine.mjs";
 import { privateDir, readState, saveState } from "../build/workspace.js";
 import { recycleBridge } from "../build/core.js";
 
+const feed = process.env.WAYSTONE_LADDER_FEED;
+let ladderMode = feed ? "Checking feed" : "Manual snapshots";
 const port = Number(process.env.POB_PORT || 4317);
 let host = "127.0.0.1:" + port;
 const web = fileURLToPath(new URL("../web/", import.meta.url));
@@ -86,6 +89,7 @@ function view() {
   return {
     ...snapshot,
     build: undefined,
+    ladderMode,
     settings: state.settings,
     status,
     busy,
@@ -165,8 +169,11 @@ async function api(op, data) {
     else {
       const snap = {
         at: int(data.at, now() + 1000),
-        player: xpNumber(data.player),
-        cutoff: xpNumber(data.cutoff),
+        player:
+          data.player == null || data.player === ""
+            ? null
+            : xpNumber(data.player),
+        cutoff: cutoffXP(data.cutoff),
       };
       state.ladder = [
         ...state.ladder.filter((s) => s.at !== snap.at),
@@ -293,6 +300,23 @@ const server = http.createServer(async (req, res) => {
 });
 server.listen(port, "127.0.0.1", () => {
   host = "127.0.0.1:" + server.address().port;
+  if (feed) {
+    const poll = async () => {
+      try {
+        const snap = await fetchCutoff(feed);
+        if (snap.at > (state.ladder.at(-1)?.at ?? 0)) {
+          state.ladder.push(snap);
+          persist();
+          lastSnapshot = "";
+        }
+        ladderMode = "Feed connected · 15 min checks";
+      } catch {
+        ladderMode = "Feed unavailable · retry in 15 min";
+      }
+    };
+    void poll();
+    setInterval(poll, interval).unref();
+  }
   console.log("Dashboard ready at http://" + host);
 });
 setInterval(() => {
