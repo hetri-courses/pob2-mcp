@@ -565,7 +565,7 @@ export async function synthesizeBuild(
   if (utd.ok === false) throw new Error(`set class: ${utd.error}`);
   const utdTree = (utd.tree ?? {}) as { classId?: number; ascendClassId?: number; treeVersion?: string };
   log.push(`Class set: classId=${utdTree.classId} ascendClassId=${utdTree.ascendClassId}`);
-  const treeVersion = utdTree.treeVersion ?? "0_4";
+  const treeVersion = utdTree.treeVersion ?? process.env.POB_TREE_VERSION ?? "1_0";
 
   // 3. Set level
   const sl = await bridge.send({ action: "set_level", params: { level } });
@@ -604,7 +604,7 @@ export async function synthesizeBuild(
     for (const item of gear) {
       const r = await bridge.send({
         action: "add_item_text",
-        params: { text: item.text, equip: item.equip, slot: item.slot },
+        params: { text: item.text, noAutoEquip: !item.equip, slotName: item.slot },
       });
       if (r.ok === false) {
         log.push(`  ✗ ${item.slot}: ${r.error}`);

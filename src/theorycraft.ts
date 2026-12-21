@@ -65,7 +65,7 @@ export async function findDeadNodes(
   } = {}
 ): Promise<FindDeadNodesResult> {
   const stats = options.stats?.length ? options.stats : [...DEFAULT_PROBE_STATS];
-  const treeVersion = options.treeVersion ?? "0_4";
+  const treeVersion = options.treeVersion ?? process.env.POB_TREE_VERSION ?? "1_0";
   const start = Date.now();
 
   // Pull baseline + tree
@@ -821,7 +821,7 @@ export async function suggestNodeSwaps(
   const maxDead = options.maxDead ?? 5;
   const limit = options.limit ?? 10;
   const deadThreshold = options.deadThreshold ?? 1.0;
-  const treeVersion = options.treeVersion ?? "0_4";
+  const treeVersion = options.treeVersion ?? process.env.POB_TREE_VERSION ?? "1_0";
   const start = Date.now();
 
   // 1. Baseline

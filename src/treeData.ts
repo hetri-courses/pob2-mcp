@@ -3,7 +3,7 @@
  *
  * No Lua bridge needed for tree lookups — the data is static JSON shipped
  * with PoB2. We load it once on first access and cache in memory. ~1.8MB JSON
- * for the 0_4 tree (4701 nodes), parses in ~50ms.
+ * for the 1_0 tree, parses in ~50ms.
  *
  * Exposes search-by-name and lookup-by-id so an LLM can answer "what is
  * Hollow Palm?" or "find all evasion nodes" without ever touching the calc
@@ -38,6 +38,7 @@ export type TreeNodeType =
   | "mastery";
 
 interface RawNode {
+  classesStart?: string[];
   name?: string;
   stats?: string[];
   isKeystone?: boolean;
@@ -68,14 +69,13 @@ const CACHE = new Map<string, CachedTree>();
 
 /**
  * Default passive-tree version for all static lookups. Override with the
- * POB_TREE_VERSION env var (e.g. set to "0_5" for league-start theorycraft
- * once the 0.5 tree.json is in place). Defaults to "0_4".
+ * POB_TREE_VERSION env var. Defaults to "1_0".
  */
-export const DEFAULT_TREE_VERSION = process.env.POB_TREE_VERSION || "0_4";
+export const DEFAULT_TREE_VERSION = process.env.POB_TREE_VERSION || "1_0";
 
 /**
  * Load and cache a tree-data version. `version` is the directory name under
- * TreeData/ (e.g. "0_4"). `forkPath` is the absolute path to PoB2's `src/`.
+ * TreeData/ (e.g. "1_0"). `forkPath` is the absolute path to PoB2's `src/`.
  */
 export function loadTree(forkPath: string, version = DEFAULT_TREE_VERSION): CachedTree {
   const cacheKey = `${forkPath}::${version}`;
@@ -139,7 +139,7 @@ export function loadTree(forkPath: string, version = DEFAULT_TREE_VERSION): Cach
 function classify(n: RawNode): TreeNodeType {
   if (n.isJewelSocket) return "jewel-socket";
   if (n.isMastery) return "mastery";
-  if (n.classStartIndex !== undefined) return "class-start";
+  if (n.classStartIndex !== undefined || n.classesStart?.length) return "class-start";
   if (n.ascendancyName) {
     return n.isNotable ? "ascendancy-notable" : "ascendancy-normal";
   }

@@ -20,6 +20,7 @@ import { XMLParser } from "fast-xml-parser";
 
 export interface PoB2Build {
   meta: BuildMeta;
+  activeTree: number;
   trees: TreeSpec[];
   skills: SocketGroup[];
   items: BuildItem[];
@@ -106,6 +107,7 @@ export function parseBuildXml(xml: string): PoB2Build {
 
   return {
     meta: parseMeta(root),
+    activeTree: Math.max(0,parseIntOr(root.Tree?.activeSpec,1)-1),
     trees: parseTrees(root.Tree),
     skills: parseSkills(root.Skills),
     items: parseItems(root.Items),
@@ -133,12 +135,14 @@ interface BuildAttrs {
 }
 
 interface TreeXml {
+  activeSpec?: string;
   Spec?: SpecXml | SpecXml[];
 }
 
 interface SpecXml {
   title?: string;
   classId?: string;
+  classInternalId?: string;
   ascendClassId?: string;
   treeVersion?: string;
   nodes?: string;
@@ -146,11 +150,13 @@ interface SpecXml {
 }
 
 interface SkillsXml {
+  activeSkillSet?: string;
   SkillSet?: SkillSetXml | SkillSetXml[];
   Skill?: SocketGroupXml | SocketGroupXml[];
 }
 
 interface SkillSetXml {
+  id?: string;
   Skill?: SocketGroupXml | SocketGroupXml[];
 }
 
@@ -175,9 +181,13 @@ interface GemXml {
 }
 
 interface ItemsXml {
+  activeItemSet?: string;
+  ItemSet?: ItemSetXml | ItemSetXml[];
   Item?: ItemXml | ItemXml[];
   Slot?: SlotXml | SlotXml[];
 }
+
+interface ItemSetXml { id?: string; Slot?: SlotXml | SlotXml[] }
 
 interface ItemXml {
   id?: string;
@@ -206,7 +216,7 @@ function parseTrees(tree: TreeXml | undefined): TreeSpec[] {
   const specs = toArray(tree.Spec);
   return specs.map((s) => ({
     title: s.title ?? "Untitled",
-    classId: parseIntOr(s.classId, 0),
+    classId: parseIntOr(s.classId ?? s.classInternalId, 0),
     ascendClassId: parseIntOr(s.ascendClassId, 0),
     treeVersion: s.treeVersion ?? "unknown",
     nodes: parseCsvInts(s.nodes),
@@ -216,12 +226,12 @@ function parseTrees(tree: TreeXml | undefined): TreeSpec[] {
 
 function parseSkills(skills: SkillsXml | undefined): SocketGroup[] {
   if (!skills) return [];
-  // PoB2 may wrap skills in <SkillSet> elements; flatten across all sets
+  // Only the selected set participates in the current build.
   const groups: SocketGroupXml[] = [];
   if (skills.SkillSet) {
-    for (const set of toArray(skills.SkillSet)) {
-      if (set.Skill) groups.push(...toArray(set.Skill));
-    }
+    const sets = toArray(skills.SkillSet);
+    const set = sets.find(s => s.id === skills.activeSkillSet) ?? sets[0];
+    if (set?.Skill) groups.push(...toArray(set.Skill));
   }
   if (skills.Skill) groups.push(...toArray(skills.Skill));
 
@@ -236,7 +246,7 @@ function parseSkills(skills: SkillsXml | undefined): SocketGroup[] {
 
 function parseGem(g: GemXml): BuildGem {
   const name = g.nameSpec ?? g.skillId ?? g.gemId ?? "Unknown";
-  const isSupport = /support/i.test(g.skillId ?? "") || /support/i.test(name);
+  const isSupport = /support/i.test(g.skillId ?? "") || /support/i.test(g.gemId ?? "") || /support/i.test(name);
   return {
     name,
     support: isSupport,
@@ -251,7 +261,10 @@ function parseGem(g: GemXml): BuildGem {
 function parseItems(items: ItemsXml | undefined): BuildItem[] {
   if (!items?.Item) return [];
   const itemList = toArray(items.Item);
-  const slots = items.Slot ? toArray(items.Slot) : [];
+  const sets = items.ItemSet ? toArray(items.ItemSet) : [];
+  const active = sets.find(set => set.id === items.activeItemSet) ?? sets[0];
+  const selected = active?.Slot ?? items.Slot;
+  const slots = selected ? toArray(selected) : [];
   const slotByItemId = new Map<string, string>();
   for (const slot of slots) {
     if (slot.itemId && slot.name) slotByItemId.set(slot.itemId, slot.name);

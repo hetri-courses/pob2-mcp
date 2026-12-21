@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Waystone • PoE 2</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <strong class="brand"
+          ><svg width="32" height="38" viewBox="0 0 32 38" aria-hidden="true">
+            <path fill="#e4b476" d="M16 0 31 16 16 38 1 16Z" />
+            <path fill="#151d21" d="M16 4 28 16 16 33 4 16Z" />
+            <path fill="#e4b476" d="m16 8 7 9-7 10-7-10Z" />
+            <path stroke="#151d21" d="m16 8 0 20-6-11h13" /></svg
+          >Waystone</strong
+        >
+        <nav>
+          <button data-do="maps">Mapping</button
+          ><button data-do="build">Build</button
+          ><button data-do="ladder">Ladder</button
+          ><button data-do="tools">Tools</button>
+        </nav>
+        <button id="settings" data-do="settings">Settings</button>
+      </div>
+    </header>
+    <main class="wrap" id="app">Reading local data…</main>
+    <footer class="wrap">
+      PATH OF EXILE 2 &nbsp; / &nbsp; 1.0 &nbsp; · &nbsp; LOCAL WORKSPACE
+      <span>PoB 0.27.0</span>
+    </footer>
+    <dialog id="modal">
+      <form id="editor">
+        <div id="fields"></div>
+        <div class="row right">
+          <button type="button" data-do="close">Cancel</button
+          ><button id="submit" class="gold">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

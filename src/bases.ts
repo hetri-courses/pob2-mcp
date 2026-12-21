@@ -69,8 +69,9 @@ function parseBaseFile(text: string, fileSlot: string): ItemBase[] {
   const blockRe = /itemBases\["([^"]+)"\]\s*=\s*\{([\s\S]*?)\n\}/g;
   let m: RegExpExecArray | null;
   while ((m = blockRe.exec(text))) {
-    const name = m[1];
     const body = m[2];
+    // 1.0 indexes by metadata path. Item text needs the displayed base.
+    const name = /^\s*name\s*=\s*"([^"]+)"/m.exec(body)?.[1] ?? m[1];
     const typeMatch = /type\s*=\s*"([^"]+)"/.exec(body);
     if (!typeMatch) continue;
     const subTypeMatch = /subType\s*=\s*"([^"]+)"/.exec(body);

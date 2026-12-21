@@ -97,6 +97,7 @@ export class LuaBridge {
       this.proc = spawn(cmd, args, {
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
+        cwd: this.options.forkPath,
         // Note: when going through wsl, POB_API_STDIO is passed via `--env`
         // inside buildSpawnArgs(); we don't set it on the host process env.
       });
@@ -149,7 +150,7 @@ export class LuaBridge {
       try {
         line = await this.readLine(deadline - Date.now());
       } catch (e) {
-        throw new LuaBridgeError("Timed out waiting for ready banner", { cause: e });
+        throw new LuaBridgeError("PoB startup failed: " + String(e), { cause: e });
       }
       const trimmed = line.trim();
       if (!trimmed || !trimmed.startsWith("{")) continue;
@@ -219,7 +220,7 @@ export class LuaBridge {
           ...distroArg,
           "--cd", cwd,
           "--",
-          "bash", "-c", `POB_API_STDIO=1${apiDebug} exec luajit HeadlessWrapper.lua`,
+          "bash", "-c", `POB_API_STDIO=1${apiDebug} exec luajit API/Start.lua`,
         ],
       };
     }
@@ -227,7 +228,7 @@ export class LuaBridge {
     // Native Linux/macOS: spawn luajit directly
     return {
       cmd: this.options.cmd ?? "luajit",
-      args: [...(this.options.args ?? ["HeadlessWrapper.lua"])],
+      args: [...(this.options.args ?? ["API/Start.lua"])],
     };
   }
 

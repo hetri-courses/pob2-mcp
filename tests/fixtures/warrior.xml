@@ -1,0 +1,23 @@
+<PathOfBuilding2>
+  <Build level="72" className="Warrior" ascendClassName="Warbringer" characterLevelAutoMode="false" mainSocketGroup="1" targetVersion="0_1"/>
+  <Tree activeSpec="1">
+    <Spec title="Test" treeVersion="1_0" classInternalId="6" ascendancyInternalId="Warrior2" ascendClassId="2" nodes="" masteryEffects=""/>
+  </Tree>
+  <Items activeItemSet="1">
+    <Item id="1">Rarity: RARE
+Test Hammer
+Flanged Mace
+Item Level: 60
+Quality: 20
+Implicits: 0
+100% increased Physical Damage</Item>
+    <ItemSet id="1"><Slot name="Weapon 1" itemId="1"/></ItemSet>
+  </Items>
+  <Skills activeSkillSet="1">
+    <SkillSet id="1">
+      <Skill enabled="true" mainActiveSkill="1" set1="true" set2="true">
+        <Gem nameSpec="Sunder" gemId="Metadata/Items/Gems/SkillGemSunder" skillId="SunderPlayer" variantId="Sunder" level="16" quality="0" enabled="true" enableGlobal1="true" count="1"/>
+      </Skill>
+    </SkillSet>
+  </Skills>
+</PathOfBuilding2>

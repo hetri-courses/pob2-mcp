@@ -1,7 +1,7 @@
 {
   "name": "pob2-mcp",
-  "version": "0.0.1",
-  "description": "MCP server for Path of Building 2 — PoE2 build planning, analysis, and (eventually) live calc-engine integration",
+  "version": "0.1.0",
+  "description": "A standalone PoE 2 mapping dashboard and build sandbox with an optional MCP server.",
   "main": "build/index.js",
   "type": "module",
   "bin": {
@@ -13,9 +13,13 @@
     "dev": "tsx src/index.ts",
     "dev:hot": "tsx src/index.ts",
     "tsc:watch": "tsc --watch",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "clean": "rimraf build"
+    "test": "node --test tests/*.test.mjs",
+    "test:watch": "node --test --watch tests/*.test.mjs",
+    "test:dashboard": "node tests/dashboard-integration.mjs",
+    "clean": "rimraf build",
+    "setup": "node tools/setup.mjs && npm run build",
+    "dashboard": "node dashboard/server.mjs",
+    "test:engine": "node tests/engine-1.0.mjs"
   },
   "keywords": [
     "mcp",
@@ -44,6 +48,6 @@
     "typescript": "^5.4.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.14"
   }
 }

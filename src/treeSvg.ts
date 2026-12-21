@@ -9,7 +9,7 @@
  * angle = constants.orbitAnglesByOrbit[orbit][orbitIndex]. PoE2 uses y-down,
  * same as SVG, so no flip needed.
  *
- * Size budget: target ≤200KB inline. The 0_4 tree has 4701 nodes; rendering
+ * Size budget: target ≤200KB inline. The 1_0 tree has 4701 nodes; rendering
  * only the main (non-ascendancy) tree drops that to ~1300 nodes plus their
  * edges → ~70KB. Coords are rounded to integers, classes are single-letter.
  */
@@ -39,6 +39,7 @@ interface RawNodeFull {
   isJewelSocket?: boolean;
   isAttribute?: boolean;
   ascendancyName?: string;
+  classesStart?: string[];
   classStartIndex?: number;
   connections?: Array<{ id: number; orbit?: number }>;
   skill?: number;
@@ -80,7 +81,8 @@ export function nodeCoords(raw: RawTreeFull, node: RawNodeFull): { x: number; y:
     return { x: node.x, y: node.y };
   }
   if (node.group == null || node.orbit == null) return null;
-  const group = raw.groups[String(node.group)];
+  // PoB 1.0 encodes one-based Lua groups as a dense JSON array.
+  const group = raw.groups[String(Array.isArray(raw.groups) ? node.group - 1 : node.group)];
   if (!group || group.x == null || group.y == null) return null;
   const radius = raw.constants.orbitRadii[node.orbit] ?? 0;
   const angles = raw.constants.orbitAnglesByOrbit[node.orbit] ?? [];
@@ -394,7 +396,7 @@ export function renderTreeSvg(raw: RawTreeFull, options: RenderTreeSvgOptions): 
     } else if (node.isJewelSocket) {
       r = R.jewel;
       cls = alloc ? "ja" : "j";
-    } else if (node.classStartIndex != null) {
+    } else if (node.classStartIndex != null || node.classesStart?.length) {
       r = R.classStart;
       const isCurrentClass = options.classStartIndex === node.classStartIndex;
       cls = isCurrentClass ? "csa" : "cs";

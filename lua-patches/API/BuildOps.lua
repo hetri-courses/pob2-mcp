@@ -75,8 +75,8 @@ function M.export_stats(fields)
   end
   -- include some metadata if available
   result._meta = result._meta or {}
-  if build and build.targetVersion then
-    result._meta.treeVersion = tostring(build.targetVersion)
+  if build and build.spec then
+    result._meta.treeVersion = tostring(build.spec.treeVersion)
   end
   if build and build.characterLevel then
     result._meta.level = tonumber(build.characterLevel)
@@ -193,9 +193,9 @@ function M.get_build_info()
   local info = {
     name = build.buildName,
     level = build.characterLevel,
-    className = build and build.buildClassName or (build.Build and build.Build.className) or nil,
-    ascendClassName = build and build.buildAscendName or (build.Build and build.Build.ascendClassName) or nil,
-    treeVersion = build.targetVersion or (build.spec and build.spec.treeVersion) or nil,
+    className = build.spec and build.spec.curClassName,
+    ascendClassName = build.spec and build.spec.curAscendClassName,
+    treeVersion = build.spec and build.spec.treeVersion,
   }
   return info
 end
@@ -238,6 +238,13 @@ function M.update_tree_delta(params)
   local ascendId = params.ascendClassId or current.ascendClassId or 0
   local secId = params.secondaryAscendClassId or current.secondaryAscendClassId or 0
   local tv = params.treeVersion or current.treeVersion
+  local weaponSets, overrides = {}, {}
+  for id, node in pairs(build.spec.allocNodes) do
+    if set[id] then weaponSets[id] = node.allocMode end
+  end
+  for id, override in pairs(build.spec.hashOverrides or {}) do
+    if set[id] then overrides[id] = override end
+  end
 
   build.spec:ImportFromNodeList(
     className,                           -- 1: className (only when user wants to (re)set class/ascendancy)
@@ -245,8 +252,8 @@ function M.update_tree_delta(params)
     tonumber(ascendId) or 0,             -- 3: ascendClassId (used when className nil)
     tonumber(secId) or 0,                -- 4: secondaryAscendClassId
     nodes,                                -- 5: hashList (node IDs to allocate)
-    {},                                   -- 6: weaponSets (per-node weapon-set map; PoE2 dual sets, empty=default)
-    {},                                   -- 7: hashOverrides
+    weaponSets,
+    overrides,
     mastery,                              -- 8: masteryEffects
     tv                                    -- 9: treeVersion
   )
@@ -333,6 +340,7 @@ end
 -- `configTab.enemyLevel` field is computed by ConfigTab:Build() from
 -- `input.enemyLevel`, so we read from input (source of truth) and fall back to
 -- the derived field for display purposes.
+local combatKeys = { "multiplierRage", "scavengedPlatingStacks", "useEnduranceCharges", "conditionEnemyArmourBroken" }
 function M.get_config()
   if not build or not build.configTab then return nil, 'build/config not initialized' end
   local input = build.configTab.input or {}
@@ -343,6 +351,7 @@ function M.get_config()
     -- enemyLevel: prefer the user input; fall back to the derived value.
     enemyLevel = input.enemyLevel or build.configTab.enemyLevel,
   }
+  for _, key in ipairs(combatKeys) do cfg[key] = input[key] end
   return cfg
 end
 
@@ -357,6 +366,12 @@ function M.set_config(params)
   local input = build.configTab.input or {}
   build.configTab.input = input
   local changed = false
+  for _, key in ipairs(combatKeys) do
+    if params[key] ~= nil then
+      input[key] = params[key]
+      changed = true
+    end
+  end
   if params.bandit ~= nil then input.bandit = tostring(params.bandit); changed = true end
   if params.pantheonMajorGod ~= nil then input.pantheonMajorGod = tostring(params.pantheonMajorGod); changed = true end
   if params.pantheonMinorGod ~= nil then input.pantheonMinorGod = tostring(params.pantheonMinorGod); changed = true end
@@ -465,7 +480,7 @@ function M.add_item_text(params)
   end
 
   -- Use pcall to safely handle item creation
-  local ok, item = pcall(new, 'Item', params.text)
+  local ok, item = pcall(function() return new('Item'):Item(params.text) end)
   if not ok then return nil, 'invalid item text: ' .. tostring(item) end
   if not item or not item.baseName then return nil, 'failed to parse item' end
 
@@ -493,7 +508,7 @@ function M.parse_item_text(params)
     return nil, string.format('item text too long (max %d bytes)', MAX_ITEM_TEXT_LENGTH)
   end
 
-  local ok, item = pcall(new, 'Item', params.text)
+  local ok, item = pcall(function() return new('Item'):Item(params.text) end)
   if not ok then return nil, 'parse failed: ' .. tostring(item) end
   if not item or not item.baseName then return nil, 'no baseName parsed' end
 

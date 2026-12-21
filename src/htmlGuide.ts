@@ -24,9 +24,9 @@ import { GLOSSARY, glossaryRegex, lookupGlossary } from "./glossary.js";
 import { loadRawTree, renderTreeSvg } from "./treeSvg.js";
 
 export interface GenerateGuideOptions {
-  /** Where to write the .html. Default: D:\pob2-mcp\generated\<buildName>.html */
+  /** Where to write the .html. Default: generated\<buildName>.html */
   outputPath?: string;
-  /** Output dir. Defaults to D:\pob2-mcp\generated\. */
+  /** Output dir. Defaults to generated\. */
   outputDir?: string;
   /** Title override. Defaults to build name + class. */
   title?: string;
@@ -53,7 +53,7 @@ export async function generateBuildGuide(
   options: GenerateGuideOptions = {}
 ): Promise<GenerateGuideResult> {
   const start = Date.now();
-  const outputDir = options.outputDir ?? path.resolve("D:\\pob2-mcp\\generated");
+  const outputDir = options.outputDir ?? (options.outputPath ? path.dirname(options.outputPath) : path.resolve("generated"));
   if (!existsSync(outputDir)) mkdirSync(outputDir, { recursive: true });
   const cacheDir = path.join(outputDir, ".icon-cache");
   const resolver = new IconResolver(cacheDir);
@@ -73,7 +73,7 @@ export async function generateBuildGuide(
     classId?: number; ascendClassId?: number;
   };
   const allocated = treeObj.nodes ?? [];
-  const treeVersion = treeObj.treeVersion ?? info.treeVersion ?? "0_4";
+  const treeVersion = treeObj.treeVersion ?? info.treeVersion ?? process.env.POB_TREE_VERSION ?? "1_0";
   const classId = treeObj.classId;
 
   const skillsResp = await bridge.send({ action: "get_skills" });

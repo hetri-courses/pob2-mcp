@@ -37,3 +37,7 @@ generated/
 # Env
 .env
 .env.local
+
+# Local engine and private dashboard state
+.engine/
+.local/
