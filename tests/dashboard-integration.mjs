@@ -77,6 +77,18 @@ try {
   const { draft } = await post("preview", { name: "import", args: { source } });
   assert.equal((await post("build")).current, undefined);
   await post("accept", { id: draft.id });
+  const equipped = await post("build");
+  const sunder = equipped.current.skills.groups[0].gems[0];
+  assert.ok(sunder.details.damage > 0);
+  assert.match(sunder.details.description, /fissure/i);
+  assert.ok(equipped.current.items[0].properties.PhysicalDPS > 0);
+  if (process.getBuiltinModule("zlib").zstdDecompressSync)
+    assert.equal(
+      Buffer.from(equipped.icons[sunder.details.icon], "base64").length,
+      2048,
+    );
+  await post("preview", { name: "inspect_equipment" });
+  assert.equal((await post("build")).current.id, draft.id);
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,

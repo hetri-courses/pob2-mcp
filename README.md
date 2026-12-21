@@ -44,6 +44,10 @@ By default the ladder is manual. If you operate or have access to an authorized 
 
 Under **Build → Import build**, paste a PoB 2 code, pobb.in link or XML with a 1.0 active tree. If your poe.ninja profile offers a PoB code, copy it there. Otherwise import your character into PoB 2 and save or export it. Settings can watch one saved XML and flag changes for review.
 
+**Gear** and **Skills** work with mouse or keyboard. Hover or focus to inspect. Hold Alt for more detail, click or right-click to pin actions, or Ctrl-click to compare equipment or edit a gem. Escape closes the panel. The selected main skill comes first. The Blender icons stand in for missing artwork. Update with `npm run setup` to load current item rolls and skill descriptions. Older saves can use **Load item details**.
+
+**Build companion** offers local tests based on your main skill and conditions. Copy a review request to use in a connected MCP chat. You still decide which previews to keep.
+
 **Tools** exposes the extra calculations, searches and guide generator. Treat suggestions as experiments. Check skill selection, point budget, links and conditions before trusting DPS. Nothing edits your character or source XML.
 
 ### Optional MCP

@@ -421,7 +421,16 @@ function M.get_skills()
         }
         -- Mark whether this is a support gem (if we can tell)
         if gem.gemData and gem.gemData.grantedEffect then
-          entry.isSupport = gem.gemData.grantedEffect.support == true
+          local effect = gem.gemData.grantedEffect
+          entry.isSupport = effect.support == true
+          local level = (effect.levels or {})[entry.level] or {}
+          entry.details = {
+            icon = effect.icon, description = effect.description, colour = effect.color,
+            tags = gem.gemData.tagString, weapon = gem.gemData.weaponRequirements,
+            mana = level.cost and level.cost.Mana, attackTime = level.additionalAttackTime,
+            damage = level.baseMultiplier, required = level.levelRequirement,
+            costIncrease = level.manaMultiplier,
+          }
         end
         table.insert(gems, entry)
       end
@@ -605,6 +614,24 @@ function M.get_items(params)
         entry.type = it.type
         entry.rarity = it.rarity
         entry.raw = it.raw
+        local wd = it.weaponData and it.weaponData[1] or {}
+        local ad = it.armourData or {}
+        entry.properties = {
+          PhysicalMin = wd.PhysicalMin, PhysicalMax = wd.PhysicalMax,
+          AttackRate = wd.AttackRate, CritChance = wd.CritChance,
+          PhysicalDPS = wd.PhysicalDPS, Armour = ad.Armour,
+          BlockChance = ad.BlockChance, Evasion = ad.Evasion, EnergyShield = ad.EnergyShield,
+        }
+        entry.mods = {}
+        for _, list in ipairs({ it.runeModLines or {}, it.enchantModLines or {}, it.implicitModLines or {}, it.explicitModLines or {} }) do
+          for _, m in ipairs(list) do
+            local line = m.line
+            if line then
+              local ok, rolled = pcall(itemLib.applyRange, line, m.range or 1, m.valueScalar, m.corruptedRange)
+              table.insert(entry.mods, { line = ok and rolled or line, range = line, fractured = m.fractured })
+            end
+          end
+        end
       end
     end
     -- Flask/Tincture activation flag stored in activeItemSet

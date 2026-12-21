@@ -1,3 +1,5 @@
+import { equipment } from "./equipment.js";
+let art, icons, unmount;
 const $ = (s) => document.querySelector(s),
   app = $("#app"),
   modal = $("#modal"),
@@ -332,6 +334,16 @@ function compare() {
   const diff = stats.filter(
     (k) => draft.stats[k] != null || current?.stats[k] != null,
   );
+  const links = (g) =>
+    JSON.stringify(
+      g.gems.map(({ nameSpec, level, quality, enabled, skillId }) => [
+        nameSpec,
+        level,
+        quality,
+        enabled,
+        skillId,
+      ]),
+    );
   const changes = [];
   if (current) {
     for (const i of draft.items)
@@ -353,11 +365,7 @@ function compare() {
             n,
         );
       for (const g of a.skills.groups)
-        if (
-          !b.skills.groups.some(
-            (x) => JSON.stringify(x.gems) === JSON.stringify(g.gems),
-          )
-        )
+        if (!b.skills.groups.some((x) => links(x) === links(g)))
           changes.push(
             sign +
               " " +
@@ -414,28 +422,22 @@ function build() {
   const s = b.stats;
   html += `<div class="metrics">${metric("PoB Total DPS", fmt(s.TotalDPS), nameOf(b.skills.groups.find((g) => g.index === b.skills.mainSocketGroup) || { gems: [], label: "Main skill" }), "good") + metric("Average damage", fmt(s.AverageDamage), "Selected skill") + metric("Life", fmt(s.Life), fmt(s.Armour) + " armour") + metric("Effective HP", fmt(s.TotalEHP), fmt(s.BlockChance) + "% block")}</div>
   <div class="row section">${["Gear", "Skills", "Passives", "Conditions", "History"].map((t) => button("tab", t, "tab " + (t === tab ? "active" : ""), t)).join("")}<small class="push">${esc(b.label)} · PoB estimate</small></div>`;
-  if (tab === "Gear")
-    html += `<div class="grid"><section class="panel"><div class="row between"><h2>Equipped items</h2>${button("item", "Test item")}</div>
-    ${b.items.map((x) => `<details><summary><span class="muted">${esc(x.slot)} &nbsp;</span> ${esc(x.name)}</summary><pre>${esc(x.raw)}</pre>${button("item", "Compare replacement", "", x.slot)}</details>`).join("")}</section>
-    <section class="panel"><h2>Character sheet</h2>${stats
-      .filter((k) => s[k] != null)
-      .map((k) => kv(k, fmt(s[k])))
-      .join("")}</section></div>`;
-  if (tab === "Skills")
-    html += b.skills.groups
-      .map(
-        (
-          g,
-        ) => `<section class="panel"><div class="row between"><h2>${esc(nameOf(g))}</h2><div class="row">${g.index === b.skills.mainSocketGroup ? '<span class="good">Main skill</span>' : button("main", "Use as main", "", g.index)}${button("gem", "Add support", "", g.index)}</div></div>
-    ${table(
-      ["Gem", "Level", "Quality", "Actions"],
-      g.gems.map(
-        (v) =>
-          `<tr><td>${esc(v.nameSpec)} ${v.enabled ? "" : "(disabled)"}</td><td>${v.level}</td><td>${v.quality}%</td><td>${["level", "quality", ...(v.isSupport ? ["swap", "remove"] : [])].map((k) => button(k, k, "", g.index + "," + v.index)).join(" ")}</td></tr>`,
-      ),
-    )}</section>`,
-      )
-      .join("");
+  let loadout;
+  if (tab === "Gear" || tab === "Skills") {
+    loadout = equipment({
+      b,
+      art,
+      icons,
+      esc,
+      fmt,
+      button,
+      kv,
+      act,
+      toast,
+      preview,
+    });
+    html += loadout.html(tab);
+  }
   if (tab === "History")
     html += `<section class="panel"><h2>Saved snapshots</h2>${state.versions
       .slice()
@@ -470,6 +472,7 @@ function build() {
     html += `<section class="panel"><div class="row section"><input id="find" placeholder="Search passives or #ID" aria-label="Search passive tree">${button("reset", "Fit allocated")}<small>Wheel to zoom · drag to pan · click a node to inspect</small></div>
   <div id="hits" class="row section"></div><canvas class="tree" id="tree"></canvas><div id="nodeInfo"></div></section>`;
   app.innerHTML = html;
+  if (loadout) unmount = loadout.mount();
   if ($("#config"))
     $("#config").onsubmit = (e) => {
       e.preventDefault();
@@ -722,6 +725,8 @@ function tools() {
   configure();
 }
 async function render() {
+  unmount?.();
+  unmount = undefined;
   location.hash = page;
   document
     .querySelectorAll("nav button")
@@ -730,7 +735,7 @@ async function render() {
   if (page === "ladder") return ladder();
   ref ??= await api("catalog");
   if (page === "tools") return tools();
-  ({ current, draft } = await api("build"));
+  ({ current, draft, art, icons } = await api("build"));
   if (tab === "Passives" || draft) nodes ??= await api("tree");
   build();
 }
@@ -803,6 +808,7 @@ async function act(k, v) {
     const slots = [
       ...new Set([
         ...current.items.map((i) => i.slot),
+        ...(v ? [v] : []),
         "Weapon 1",
         "Weapon 2",
         "Helmet",
@@ -820,6 +826,48 @@ async function act(k, v) {
       `<label>Equipment slot<select name="slotName">${options(slots, v)}</select></label><label>Copied item text<textarea required name="text" placeholder="Hover an item in game, press Ctrl+C, then paste here."></textarea></label>`,
       (a) => preview("lua_add_item_text", a, "Replace " + a.slotName),
       "Preview item",
+    );
+  }
+  if (k === "hydrate") {
+    if (working) return;
+    working = true;
+    toast("Loading item rolls and skill data…", true);
+    try {
+      await api("preview", { name: "inspect_equipment" });
+      await render();
+      toast("Equipment details ready");
+    } finally {
+      working = false;
+    }
+    return;
+  }
+  if (k === "brief") {
+    const main = current.skills.groups.find(
+      (g) => g.index === current.skills.mainSocketGroup,
+    );
+    await navigator.clipboard.writeText(
+      "Use dashboard_snapshot and dashboard_load. Review my " +
+        current.build_info.ascendClassName +
+        " with " +
+        (main?.gems.map((v) => v.nameSpec).join(" + ") || "my selected skill") +
+        ". Optimize for net mapping XP per hour in SSF. Keep my weapon type and offhand. Check real gear, conditions and clear versus boss tradeoffs. Send your best what-if via dashboard_propose for review.",
+    );
+    return toast("Review request copied. Paste in your MCP chat.");
+  }
+  if (k === "noRage")
+    return preview("lua_set_config", { multiplierRage: 0 }, "Zero Rage");
+  if (k === "fastTest") {
+    const [groupIndex, gemIndex] = v.split(",").map(Number);
+    return preview(
+      "swap_gem",
+      {
+        groupIndex,
+        gemIndex,
+        gemName: "Rapid Attacks II",
+        level: 1,
+        quality: 0,
+      },
+      "Mapping test · Tectonic Ground → Rapid Attacks II",
     );
   }
   if (k === "charLevel")

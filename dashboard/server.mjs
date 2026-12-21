@@ -1,4 +1,5 @@
 import { cutoffXP, fetchCutoff, interval } from "./ladder.mjs";
+import { skillIcons } from "./icons.mjs";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -115,7 +116,20 @@ function int(n, max = 100000) {
 }
 async function api(op, data) {
   if (op === "state") return view();
-  if (op === "build") return { current: current(), draft };
+  if (op === "build") {
+    const b = current(),
+      extra = readState("details");
+    const equipped =
+      b && extra?.id === b.id
+        ? { ...b, items: extra.items, skills: extra.skills }
+        : b;
+    return {
+      current: equipped,
+      draft,
+      art: readState("art"),
+      icons: skillIcons(equipped),
+    };
+  }
   if (op === "catalog") return { catalog, gems: gems() };
   if (op === "tree") return tree();
   if (busy && ["discard", "accept", "reject"].includes(op))
@@ -229,6 +243,8 @@ async function api(op, data) {
         };
       }
       const result = await evaluate(current(), request);
+      if (data.name === "inspect_equipment")
+        saveState("details", { id: current().id, ...result.result });
       if (result.draft)
         draft = {
           ...result.draft,
@@ -248,6 +264,12 @@ async function api(op, data) {
 const files = {
   "/": "index.html",
   "/app.js": "app.js",
+  "/equipment.js": "equipment.js",
+  "/equipment.css": "equipment.css",
+  "/compass.png": "compass.png",
+  "/relics.png": "relics.png",
+  "/inventory.png": "inventory.png",
+  "/skills.png": "skills.png",
   "/style.css": "style.css",
   "/guide": "guide.html",
 };
@@ -265,6 +287,14 @@ const server = http.createServer(async (req, res) => {
     )
       throw Error("Local requests only");
     if (req.method === "GET" && Object.hasOwn(files, req.url)) {
+      if (req.url.endsWith(".png")) {
+        const local = ["/inventory.png", "/skills.png"].includes(req.url);
+        res.setHeader("Content-Type", "image/png");
+        res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+        return res.end(
+          fs.readFileSync(path.join(local ? privateDir : web, files[req.url])),
+        );
+      }
       if (req.url === "/guide")
         res.setHeader("Content-Disposition", "attachment; filename=guide.html");
       res.setHeader(

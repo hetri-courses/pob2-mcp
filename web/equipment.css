@@ -1,0 +1,356 @@
+/* In-game proportions, scaled as a single responsive equipment board. */
+.loadout {
+  align-items: start;
+}
+.armory {
+  background: linear-gradient(115deg, #34291e, #141312 50%, #2b261d);
+  border: 1px solid #907343;
+  box-shadow:
+    inset 0 0 0 4px #100d09,
+    0 12px 24px #0005;
+  border-radius: 6px;
+  overflow: hidden;
+  container-type: inline-size;
+}
+.engraved {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  padding: 13px;
+  font: small-caps 600 26px Georgia;
+  letter-spacing: 3px;
+  color: #f2d499;
+  background: radial-gradient(ellipse, #443829, #161411 75%);
+  border-bottom: 3px double #927750;
+  text-shadow: 0 2px 2px black;
+}
+.engraved:before,
+.engraved:after {
+  content: "";
+  height: 6px;
+  width: 24%;
+  background: linear-gradient(90deg, transparent, #a28951);
+  clip-path: polygon(0 43%, 91% 30%, 95% 0, 100% 50%, 95% 100%, 91% 70%, 0 57%);
+}
+.engraved:after {
+  transform: scaleX(-1);
+}
+.paper {
+  position: relative;
+  aspect-ratio: 887/645;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at top, #72604944, #100f0c),
+    repeating-linear-gradient(50deg, #2b2823 0 2px, #28241f 2px 5px);
+}
+.paper.skin {
+  background: url(/inventory.png) bottom center/100% auto no-repeat;
+}
+.paper.skin:before,
+.paper.skin:after {
+  content: "";
+  position: absolute;
+  top: 3%;
+  width: 9%;
+  height: 25%;
+  background: linear-gradient(#19171199, #211c1499);
+  pointer-events: none;
+}
+.paper.skin:before {
+  left: 2%;
+}
+.paper.skin:after {
+  right: 1.5%;
+}
+.equip,
+.equip:hover {
+  position: absolute;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#28231d, #090909);
+  border: 3px double #8b7246;
+  border-radius: 3px;
+  box-shadow: inset 0 0 9px #000;
+}
+.equip.skinned,
+.equip.skinned:hover {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.relic,
+.cut {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url(/relics.png) 0 0/400% 400%;
+  filter: drop-shadow(0 3px 3px #0009);
+}
+.equip .relic {
+  position: absolute;
+  width: 88%;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 1;
+}
+.equip[data-inspect="Belt"] .relic {
+  width: 52%;
+}
+.equipLabel,
+.empty span {
+  font: small-caps 600 clamp(9px, 1.75cqw, 14px) Georgia;
+  color: #d1b988;
+  text-shadow: 0 1px 2px #000;
+}
+.equipLabel {
+  position: absolute;
+  bottom: 0;
+  background: #0a0807b8;
+  width: 100%;
+}
+.equip,
+.socket {
+  transition:
+    box-shadow 0.16s,
+    filter 0.16s,
+    outline 0.16s;
+}
+.equip:is(:hover, :focus-visible),
+.socket:is(:hover, :focus-visible) {
+  box-shadow:
+    inset 0 0 26px #ecc77166,
+    0 0 15px #c79d5444;
+  outline: 1px solid #ffdf97;
+  outline-offset: -2px;
+  filter: brightness(1.18);
+  z-index: 2;
+}
+.hint {
+  color: #bda882;
+  font-size: 13px;
+  text-align: center;
+  padding: 12px 6px;
+  background: #100f0daa;
+}
+.detailTip,
+.pinned {
+  background: linear-gradient(#151413fc, #080909fa);
+  box-shadow:
+    0 12px 30px #000b,
+    0 0 0 2px #18140e;
+  border-radius: 4px;
+  border: 1px solid #836936;
+  color: #f4ebd7;
+  text-align: center;
+}
+.detailTip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 80;
+  max-height: 97vh;
+  overflow: hidden;
+  width: min(420px, 96vw);
+}
+.tipTitle {
+  font: small-caps 600 23px/1.12 Georgia;
+  color: #ede5cd;
+  padding: 10px 24px;
+  background: linear-gradient(90deg, #77603433, transparent, #77603433);
+  border-block: 3px double #81653c;
+  text-shadow: 0 1px 3px black;
+}
+.tipTitle.RARE {
+  color: #ffdf73;
+}
+.tipTitle.UNIQUE {
+  color: #f49950;
+}
+.tipTitle.MAGIC {
+  color: #a4aaff;
+}
+.gemTitle {
+  color: #82d5cd;
+}
+.tipBody {
+  font: 16px/1.36 Georgia;
+  padding: 11px 18px;
+  overflow-wrap: anywhere;
+}
+.tipBody span {
+  color: #a49f95;
+  font-variant: small-caps;
+}
+.tipBody small {
+  color: #a2a2ac;
+}
+.tipBody em {
+  color: #d5c08d;
+}
+.modifier {
+  color: #a0a9ff;
+}
+.fracture {
+  color: #d4b877;
+}
+.loadout hr,
+.tipBody hr {
+  border: 0;
+  height: 1px;
+  margin: 10px;
+  background: linear-gradient(90deg, transparent, #a38a59, transparent);
+}
+.pinned {
+  padding: 12px;
+  overflow: auto;
+}
+.pinned pre {
+  text-align: left;
+}
+.pinned .row {
+  justify-content: center;
+}
+.pinned .right {
+  justify-content: end;
+  margin-bottom: 6px;
+}
+.coach {
+  border-color: #77613e;
+  background: radial-gradient(ellipse at top left, #253838, #151d21 68%);
+}
+.coach h2 {
+  margin: 0;
+  font: 24px Georgia;
+}
+.coach img {
+  width: 63px;
+  transition: transform 0.55s ease;
+}
+.coach:hover img {
+  transform: rotate(12deg);
+}
+.coach .kv {
+  padding-block: 6px;
+}
+.links {
+  display: grid;
+  gap: 13px;
+  padding: 18px;
+  background: #0e0d0b;
+}
+.linkRow {
+  border: 3px double #67553a;
+  background: #131211;
+  box-shadow: inset 0 0 20px #050403;
+}
+.linkRow.chosen {
+  border-color: #d1ad67;
+}
+.skillHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(104deg, #332f28, #22221f 62%, #151310);
+  padding: 9px 14px;
+  border-bottom: 1px solid #574730;
+}
+.skillHead strong {
+  display: block;
+  font: small-caps 600 21px Georgia;
+  color: #e8d4aa;
+}
+.skillHead > :last-child {
+  margin-left: auto;
+  text-align: right;
+}
+.skillHead .link {
+  color: #dfc695;
+}
+.socket,
+.socket:hover,
+.addSocket,
+.addSocket:hover {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  padding: 0;
+  width: clamp(40px, 9cqw, 65px);
+  aspect-ratio: 1;
+  border: 3px double #b99c68;
+  border-radius: 50%;
+  background: radial-gradient(#272321, #030303);
+  box-shadow:
+    0 0 0 4px #25211e,
+    0 0 0 6px #080807;
+}
+.socket.activeGem {
+  border-radius: 3px;
+}
+.socket canvas {
+  width: 100%;
+  display: block;
+}
+.socket.off {
+  opacity: 0.45;
+}
+.cut {
+  background-image: url(/skills.png);
+  background-size: 1600% 2112.96%;
+  border-radius: 50%;
+}
+.supportRail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(14px, 4cqw, 32px);
+  padding: 16px 8%;
+  background: linear-gradient(
+    transparent 47%,
+    #4f402a 49%,
+    #19140c 52%,
+    transparent 54%
+  );
+}
+.addSocket {
+  font: 24px Georgia;
+  color: #c4ad7d;
+}
+@media (max-height: 640px) {
+  .tipBody {
+    font-size: 13px;
+  }
+  .tipTitle {
+    font-size: 18px;
+  }
+}
+@media (max-width: 600px) {
+  .skillHead {
+    gap: 10px;
+    padding: 7px;
+  }
+  .skillHead strong {
+    font-size: 17px;
+  }
+  .links {
+    padding: 8px;
+  }
+  .supportRail {
+    padding: 13px;
+  }
+  .equipLabel {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coach img,
+  .socket,
+  .equip {
+    transition: none;
+  }
+  .coach:hover img {
+    transform: none;
+  }
+}

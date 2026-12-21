@@ -119,6 +119,15 @@ export async function evaluate(current, request) {
     };
   }
   if (current) await load(current.code);
+  if (name === "inspect_equipment") {
+    if (!current) throw Error("Import a build first.");
+    return {
+      result: {
+        items: (await send("get_items", {})).items,
+        skills: (await send("get_skills", {})).skills,
+      },
+    };
+  }
   if (name === "swap_gem") {
     await send("remove_gem", args);
     await send("add_gem", args);
